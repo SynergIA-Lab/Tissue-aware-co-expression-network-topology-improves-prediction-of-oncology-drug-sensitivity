@@ -1,9 +1,9 @@
-# Within-Tissue Co-expression Network Modelling for Robust Oncology Drug Response Prediction
+# A Tissue-Aware Computational Framework for Confounding-Controlled Co-expression Network Analysis: Context-Dependent Utility in Drug Sensitivity Modelling
 
 **Ríos-Cadenas M., Segura-Carmona I., López-Fernández A., Gómez-Vela F.A.**  
 SynergIA Laboratory (SIALAB), Universidad Pablo de Olavide, Seville, Spain.
 
-*Network Modeling Analysis in Health Informatics and Bioinformatics* (under review)
+*Computational Biology and Chemistry* (under review)
 
 ---
 
@@ -17,6 +17,8 @@ The pipeline proceeds through four stages:
 2. **Tissue-aware network feature extraction** — WGCNA modules, edge disruption profiles, topological metrics
 3. **Predictive modelling & statistical evaluation** — cross-validated performance, Wilcoxon tests, permutation testing
 4. **Interpretability & validation** — SHAP analysis, YAP1/TEAD1 centrality audit, external validation
+
+The annotated scripts follow each stage of the pipeline in sequence, enabling step-by-step replication of all results reported in the paper (see Fig. 1 of the manuscript for the pipeline overview).
 
 ---
 
@@ -91,6 +93,24 @@ install.packages(c("WGCNA", "dynamicTreeCut", "FNN", "ggplot2"))
 
 ---
 
+## Computational requirements
+
+All analyses were performed on a workstation with an AMD Ryzen 9 5950X CPU (16 cores, 32 threads), 128 GB RAM, and no GPU acceleration. Approximate wall-clock runtimes for the main pipeline stages are as follows:
+
+| Stage | Script | Approximate runtime |
+|-------|--------|---------------------|
+| Tissue-specific WGCNA construction (13 tissues, 510 modules) | `02a_wgcna_v3.R` | ~4 h |
+| Feature extraction and z-score standardisation | `02b`, `02c` | ~30 min |
+| Repeated stratified cross-validation (5-fold, 3 repeats, 7 feature sets, 3 drugs) | `03_modeling_zscore.py` | ~6 h |
+| SHAP analysis | `04_shap_v3.py` | ~2 h |
+| Permutation testing (100 permutations per drug) | `06_robustness_v3.py` | ~3 h |
+
+Total peak memory usage did not exceed 32 GB. All code is parallelised at the cross-validation level via `joblib` (`n_jobs = -1`) and scales approximately linearly with the number of available cores.
+
+> **Reproducibility check:** A reduced-feature test run (top-100 variance genes, 2 folds, 1 repeat) completes in under 10 min on a standard laptop. To run it, set `N_GENES = 100`, `N_SPLITS = 2`, and `N_REPEATS = 1` at the top of `03_modeling_zscore.py`.
+
+---
+
 ## Execution order
 
 Run scripts sequentially in the order listed. Each script reads outputs from previous steps.
@@ -121,7 +141,7 @@ Rscript scripts/02a_wgcna_v3.R
 
 **Inputs:** `data/processed/X_expr_matched.csv`, `cell_line_metadata.csv`  
 **Outputs:** `networks_v3/wgcna_v3/`, `features_v3/module_activity_v3.csv` (660 × 510)  
-**Runtime:** ~30–60 min depending on hardware
+**Runtime:** ~4 h on reference hardware (AMD Ryzen 9 5950X, 16 cores, 128 GB RAM)
 
 **2b. Edge disruption profiles**
 
@@ -154,7 +174,7 @@ python scripts/03_modeling_zscore.py   # PAPER RESULTS: z-scored feature sets + 
 **Inputs:** `data/processed/`, `features_v3/`, `zscore/features/`  
 **Outputs:**
 - `models_v3/cv_results/cv_scores_v3.csv` — fold-level Spearman ρ for all v3 feature sets
-- `zscore/models/cv_results/cv_scores_zscore.csv` — fold-level Spearman ρ (paper Table 3)
+- `zscore/models/cv_results/cv_scores_zscore.csv` — fold-level Spearman ρ (paper Table 2)
 - `zscore/models/cv_results/wilcoxon_zscore.csv` — Wilcoxon + FDR results (27 tests)
 - `zscore/models/cv_results/tissue_accuracy_zscore.csv` — tissue QC for all feature sets
 
@@ -227,7 +247,7 @@ python scripts/regenerate_paper_figures.py
 
 | Parameter | Value | Location |
 |-----------|-------|----------|
-| WGCNA soft-threshold powers | {4, 6, 8, 10, 12, 14}, R²≥0.80 | `02a_wgcna_v3.R` |
+| WGCNA soft-threshold powers | scan 1–30, R²≥0.80 | `02a_wgcna_v3.R` |
 | WGCNA min module size | max(10, round(N/5)) | `02a_wgcna_v3.R` |
 | WGCNA merge cut height | 0.25 | `02a_wgcna_v3.R` |
 | kNN imputation k | 5 | `02a_wgcna_v3.R` |
@@ -280,7 +300,7 @@ python scripts/regenerate_paper_figures.py
 
 If you use this code or data, please cite:
 
-> Ríos-Cadenas M., Segura-Carmona I., López-Fernández A., Gómez-Vela F.A. (2025). Within-Tissue Co-expression Network Modelling for Robust Oncology Drug Response Prediction. *Network Modeling Analysis in Health Informatics and Bioinformatics*.
+> Ríos-Cadenas M., Segura-Carmona I., López-Fernández A., Gómez-Vela F.A. (2025). A Tissue-Aware Computational Framework for Confounding-Controlled Co-expression Network Analysis: Context-Dependent Utility in Drug Sensitivity Modelling. *Computational Biology and Chemistry*.
 
 ---
 
